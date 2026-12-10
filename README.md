@@ -1,69 +1,103 @@
 # MovieDex
 
-A cinematic movie review site. React + Vite, Tailwind CSS, Supabase (auth, database, row level security), React Router, Lucide icons, and TMDB for posters and film data.
+A cinematic movie review site built with React, Vite, Tailwind CSS, Supabase, React Router, Lucide icons, and TMDB.
 
 ## 1. Install
 
 ```bash
 npm install
-cp .env.example .env     # Windows: copy .env.example .env
+cp .env.example .env
 ```
 
-## 2. Posters
+On Windows, use:
 
-Posters work out of the box with **no key**: they are pulled from each film's Wikipedia article. TMDB is optional and adds backdrops, cast, runtime, director and trailers.
+```bat
+copy .env.example .env
+```
 
-### Optional: TMDB
+## 2. Posters and TMDB
 
-1. Create a free account at https://www.themoviedb.org and request an API key (Settings > API).
-2. Put the **v3 API Key** in `.env` as `VITE_TMDB_API_KEY`.
+Posters work without an API key. They’re loaded from each film’s Wikipedia article.
 
-Either the v3 API Key or the long v4 Read Access Token works. **Restart `npm run dev` after editing `.env`.** A yellow banner at the top of the site tells you if the key is missing, invalid, or if TMDB is blocked on your network.
+TMDB is optional. Add a TMDB key to get backdrops, cast, runtime, director, and trailers.
 
-Without a key the site still runs, but posters show a styled fallback card and cast/trailers are hidden.
-The 25 homepage films are listed in `src/data/movies.js` by TMDB id. If a poster looks wrong, check the id at `themoviedb.org/movie/<id>`.
+### Set up TMDB
+
+1. Create an account at [themoviedb.org](https://www.themoviedb.org) and request an API key under **Settings → API**.
+2. Add the v3 API key to `.env`:
+
+   ```env
+   VITE_TMDB_API_KEY=your_v3_api_key
+   ```
+
+You can use either a v3 API key or a v4 Read Access Token. Restart `npm run dev` after editing `.env`.
+
+A yellow banner at the top of the site reports when the key is missing or invalid, or when TMDB can’t be reached.
+
+Without a key, the site still runs, but posters use a styled fallback card and cast and trailers are hidden.
+
+The 25 homepage films are listed by TMDB ID in `src/data/movies.js`. If a poster looks wrong, check the ID at `https://www.themoviedb.org/movie/<id>`.
 
 ## 3. Supabase
 
-1. Create a project at https://supabase.com.
-2. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it.
-3. Copy **Project URL** and **anon public key** (Settings > API) into `.env`.
-4. For quick local testing, you can turn off email confirmation under Authentication > Providers > Email.
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor**, paste the contents of `supabase/schema.sql`, and run it.
+3. Copy the **Project URL** and **anon public key** from **Settings → API** into `.env`:
+
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-public-key
+   ```
+
+For quick local testing, you can turn off email confirmation under **Authentication → Providers → Email**.
 
 ## 4. Create your first admin
 
-Admin status is a `role` column in the `profiles` table, enforced by Row Level Security. There is no hardcoded password and the frontend check is cosmetic only.
+Admin status is stored in the `role` column of the `profiles` table and enforced by Row Level Security. The project has no hardcoded admin password; the frontend admin check is cosmetic, while database access is controlled by RLS.
 
 1. Sign up through the app.
-2. In the SQL Editor run:
+2. In the SQL Editor, promote your account to admin. Replace the email with the one you used to sign up:
+
    ```sql
-   update public.profiles set role = 'admin' where email = 'you@example.com';
+   update public.profiles
+   set role = 'admin'
+   where email = 'you@example.com';
    ```
+
 3. Sign in at `/admin/login`.
 
-Admins can view users and reviews, search both, suspend or reinstate users, delete users (via the `admin_delete_user` function) and delete reviews. Suspended users cannot post or edit reviews. Roles used: `user` (default) and `admin`.
+Admins can view and search users and reviews, suspend or reinstate users, delete users through the `admin_delete_user` function, and delete reviews. Suspended users can’t post or edit reviews. Supported roles are `user` (default) and `admin`.
 
 ## 5. Run
 
 ```bash
-npm run dev      # http://localhost:5173
-npm run build    # production build in dist/
+npm run dev
 ```
 
-## Structure
+Open the local URL printed by Vite, usually <http://localhost:5173>.
 
+To create a production build in `dist/`, run:
+
+```bash
+npm run build
 ```
+
+## Project structure
+
+```text
 src/
-  components/   Navbar, Hero, MovieCard, MovieRow, ReviewSection, States, Guards...
+  components/   Navbar, Hero, MovieCard, MovieRow, ReviewSection, States, Guards, ...
   pages/        Home, Explore, TopRated, About, MovieDetails, Auth, Profile, Admin
-  context/      AuthContext (session + profile + role)
-  lib/          supabase client, TMDB client, hooks
-  data/         the 25-film catalogue
-supabase/schema.sql   tables, triggers, RLS policies, admin function
+  context/      AuthContext (session, profile, and role)
+  lib/          Supabase client, TMDB client, hooks
+  data/         25-film catalogue
+
+supabase/schema.sql   Tables, triggers, RLS policies, admin function
 ```
 
 ## Notes
 
-- Profile pictures are image URLs (no storage bucket setup needed).
-- Reviews are keyed by TMDB movie id; one review per user per film is enforced by a unique constraint.
-- Deploying: set the same three env vars on your host and add an SPA fallback that serves `index.html` for all routes.
+- Profile pictures use image URLs; no Supabase Storage bucket is needed.
+- Reviews are keyed by TMDB movie ID. A unique constraint allows one review per user per film.
+- For deployment, set the same three environment variables on your host and configure an SPA fallback that serves `index.html` for all routes.
+- Keep `.env` private. Never put a Supabase `service_role` key in frontend code.
